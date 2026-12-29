@@ -36,6 +36,66 @@ const colorLimitHint = document.getElementById("colorLimitHint");
 const colorsListEl = document.getElementById("colorsList");
 const orderBtn = document.getElementById("orderBtn");
 
+const confirmOverlay = document.getElementById("confirmOverlay");
+const confirmSummary = document.getElementById("confirmSummary");
+const cancelOrderBtn = document.getElementById("cancelOrderBtn");
+const confirmOrderBtn = document.getElementById("confirmOrderBtn");
+
+let pendingPayload = null;
+
+function openConfirmModal(payload) {
+  pendingPayload = payload;
+  confirmSummary.innerHTML =
+    `<strong>${payload.title}</strong> · ${payload.price} грн<br>` +
+    `Кольори: ${payload.colors.join(", ")}`;
+  confirmOverlay.classList.remove("hidden");
+}
+
+function closeConfirmModal() {
+  confirmOverlay.classList.add("hidden");
+  pendingPayload = null;
+}
+
+orderBtn.addEventListener("click", () => {
+  if (!currentProduct || selectedColors.length === 0) return;
+
+  const payload = {
+    id: currentProduct.id,
+    title: currentProduct.title,
+    weightG: currentProduct.weightG,
+    price: calcPrice(currentProduct),
+    colors: selectedColors,
+  };
+
+  openConfirmModal(payload);
+});
+
+cancelOrderBtn.addEventListener("click", closeConfirmModal);
+confirmOverlay.addEventListener("click", (e) => {
+  if (e.target === confirmOverlay) closeConfirmModal();
+});
+
+confirmOrderBtn.addEventListener("click", () => {
+  if (!pendingPayload) return;
+
+  confirmOrderBtn.disabled = true;
+  confirmOrderBtn.textContent = "Надсилаємо...";
+
+  if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify(pendingPayload));
+  } else {
+    alert(
+      `Тест у браузері (у Telegram Mini App закриється):\n` +
+        `${pendingPayload.title} · ${pendingPayload.price} грн\n` +
+        `Кольори: ${pendingPayload.colors.join(", ")}`
+    );
+    confirmOrderBtn.disabled = false;
+    confirmOrderBtn.textContent = "Продовжити";
+    closeConfirmModal();
+    closeModal();
+  }
+});
+
 // Простий CSV-парсер з підтримкою лапок
 function parseCSV(text) {
   const rows = [];
